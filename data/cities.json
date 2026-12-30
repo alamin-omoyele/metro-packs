@@ -1,0 +1,1088 @@
+[
+ {
+  "name": "Abuja",
+  "country": "Nigeria",
+  "lat": 9.0853,
+  "lon": 7.5314,
+  "tz": "",
+  "money": "₦"
+ },
+ {
+  "name": "Addis Ababa",
+  "country": "Ethiopia",
+  "lat": 9.0353,
+  "lon": 38.6981,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Ahmedabad",
+  "country": "India",
+  "lat": 23.032,
+  "lon": 72.5781,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Algiers",
+  "country": "Algeria",
+  "lat": 36.765,
+  "lon": 3.0486,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Almaty",
+  "country": "Kazakhstan",
+  "lat": 43.3269,
+  "lon": 76.9131,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Amsterdam",
+  "country": "Netherlands",
+  "lat": 52.3519,
+  "lon": 4.9147,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Ankara",
+  "country": "Turkey",
+  "lat": 39.9292,
+  "lon": 32.8624,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Athens",
+  "country": "Greece",
+  "lat": 37.9853,
+  "lon": 23.7314,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Atlanta",
+  "country": "United States of America",
+  "lat": 33.832,
+  "lon": -84.4019,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Baku",
+  "country": "Azerbaijan",
+  "lat": 40.3972,
+  "lon": 49.8603,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Baltimore",
+  "country": "United States of America",
+  "lat": 39.3019,
+  "lon": -76.6219,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Bangkok",
+  "country": "Thailand",
+  "lat": 13.7519,
+  "lon": 100.5147,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Barcelona",
+  "country": "Spain",
+  "lat": 41.3852,
+  "lon": 2.1814,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Beijing",
+  "country": "China",
+  "lat": 39.9308,
+  "lon": 116.3863,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Belo Horizonte",
+  "country": "Brazil",
+  "lat": -19.9131,
+  "lon": -43.9169,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Bengaluru",
+  "country": "India",
+  "lat": 12.9719,
+  "lon": 77.5581,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Berlin",
+  "country": "Germany",
+  "lat": 52.5238,
+  "lon": 13.3996,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Boston",
+  "country": "United States of America",
+  "lat": 42.3319,
+  "lon": -71.072,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Brasília",
+  "country": "Brazil",
+  "lat": -15.7814,
+  "lon": -47.918,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Brussels",
+  "country": "Belgium",
+  "lat": 50.8353,
+  "lon": 4.3314,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Bucharest",
+  "country": "Romania",
+  "lat": 44.4353,
+  "lon": 26.098,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Budapest",
+  "country": "Hungary",
+  "lat": 47.502,
+  "lon": 19.0814,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Buenos Aires",
+  "country": "Argentina",
+  "lat": -34.6006,
+  "lon": -58.3995,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Busan",
+  "country": "South Korea",
+  "lat": 35.097,
+  "lon": 129.0081,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Cairo",
+  "country": "Egypt",
+  "lat": 30.0519,
+  "lon": 31.248,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Caracas",
+  "country": "Venezuela",
+  "lat": 10.5029,
+  "lon": -66.919,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Casablanca",
+  "country": "Morocco",
+  "lat": 33.6019,
+  "lon": -7.6183,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Chengdu",
+  "country": "China",
+  "lat": 30.6719,
+  "lon": 104.0681,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Chennai",
+  "country": "India",
+  "lat": 13.0919,
+  "lon": 80.2781,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Chicago",
+  "country": "United States of America",
+  "lat": 41.8319,
+  "lon": -87.752,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Chongqing",
+  "country": "China",
+  "lat": 29.5669,
+  "lon": 106.593,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Copenhagen",
+  "country": "Denmark",
+  "lat": 55.6805,
+  "lon": 12.5615,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Daegu",
+  "country": "South Korea",
+  "lat": 35.8687,
+  "lon": 128.605,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Dakar",
+  "country": "Senegal",
+  "lat": 14.72,
+  "lon": -17.45,
+  "tz": "Africa/Dakar",
+  "money": "CFA ",
+  "modes": [
+   "train"
+  ]
+ },
+ {
+  "name": "Dar es Salaam",
+  "country": "Tanzania",
+  "lat": -6.7981,
+  "lon": 39.2664,
+  "tz": "",
+  "money": "$",
+  "modes": [
+   "train"
+  ]
+ },
+ {
+  "name": "Delhi",
+  "country": "India",
+  "lat": 28.6719,
+  "lon": 77.2281,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Dhaka",
+  "country": "Bangladesh",
+  "lat": 23.725,
+  "lon": 90.4066,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Doha",
+  "country": "Qatar",
+  "lat": 25.2866,
+  "lon": 51.533,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Dubai",
+  "country": "United Arab Emirates",
+  "lat": 25.2319,
+  "lon": 55.278,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Fukuoka",
+  "country": "Japan",
+  "lat": 33.597,
+  "lon": 130.4081,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Glasgow",
+  "country": "United Kingdom",
+  "lat": 55.8764,
+  "lon": -4.2527,
+  "tz": "",
+  "money": "£"
+ },
+ {
+  "name": "Guadalajara",
+  "country": "Mexico",
+  "lat": 20.672,
+  "lon": -103.332,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Guangzhou",
+  "country": "China",
+  "lat": 23.1469,
+  "lon": 113.3231,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Hamburg",
+  "country": "Germany",
+  "lat": 53.552,
+  "lon": 9.9981,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Hangzhou",
+  "country": "China",
+  "lat": 30.2519,
+  "lon": 120.1681,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Hanoi",
+  "country": "Vietnam",
+  "lat": 21.0353,
+  "lon": 105.8481,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Helsinki",
+  "country": "Finland",
+  "lat": 60.1775,
+  "lon": 24.9322,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Ho Chi Minh City",
+  "country": "Vietnam",
+  "lat": 10.782,
+  "lon": 106.6931,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Hong Kong",
+  "country": "Hong Kong S.A.R.",
+  "lat": 22.3069,
+  "lon": 114.1831,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Hyderabad",
+  "country": "India",
+  "lat": 17.4019,
+  "lon": 78.478,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Istanbul",
+  "country": "Turkey",
+  "lat": 41.1069,
+  "lon": 29.0081,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Izmir",
+  "country": "Turkey",
+  "lat": 38.4381,
+  "lon": 27.1498,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Jakarta",
+  "country": "Indonesia",
+  "lat": -6.1725,
+  "lon": 106.8275,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Johannesburg",
+  "country": "South Africa",
+  "lat": -26.1681,
+  "lon": 28.0281,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Kaohsiung",
+  "country": "Taiwan",
+  "lat": 22.6333,
+  "lon": 120.2666,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Kharkiv",
+  "country": "Ukraine",
+  "lat": 50.0019,
+  "lon": 36.2481,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Kiev",
+  "country": "Ukraine",
+  "lat": 50.4353,
+  "lon": 30.5147,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Kolkata",
+  "country": "India",
+  "lat": 22.4969,
+  "lon": 88.3227,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Kuala Lumpur",
+  "country": "Malaysia",
+  "lat": 3.1686,
+  "lon": 101.698,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Kyoto",
+  "country": "Japan",
+  "lat": 35.0319,
+  "lon": 135.7481,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Lagos",
+  "country": "Nigeria",
+  "lat": 6.4452,
+  "lon": 3.3896,
+  "tz": "",
+  "money": "₦"
+ },
+ {
+  "name": "Lahore",
+  "country": "Pakistan",
+  "lat": 31.5619,
+  "lon": 74.3481,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Lima",
+  "country": "Peru",
+  "lat": -12.0461,
+  "lon": -77.052,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Lisbon",
+  "country": "Portugal",
+  "lat": 38.7247,
+  "lon": -9.1468,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "London",
+  "country": "United Kingdom",
+  "lat": 51.5019,
+  "lon": -0.1187,
+  "tz": "",
+  "money": "£"
+ },
+ {
+  "name": "Los Angeles",
+  "country": "United States of America",
+  "lat": 33.9919,
+  "lon": -118.1819,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Lyon",
+  "country": "France",
+  "lat": 45.772,
+  "lon": 4.8281,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Madrid",
+  "country": "Spain",
+  "lat": 40.402,
+  "lon": -3.6853,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Manila",
+  "country": "Philippines",
+  "lat": 14.6061,
+  "lon": 120.9803,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Marseille",
+  "country": "France",
+  "lat": 43.2919,
+  "lon": 5.3731,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Mashhad",
+  "country": "Iran",
+  "lat": 36.272,
+  "lon": 59.5681,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Mecca",
+  "country": "Saudi Arabia",
+  "lat": 21.432,
+  "lon": 39.8181,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Medellín",
+  "country": "Colombia",
+  "lat": 6.2769,
+  "lon": -75.577,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Mexico City",
+  "country": "Mexico",
+  "lat": 19.4444,
+  "lon": -99.1329,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Miami",
+  "country": "United States of America",
+  "lat": 25.7896,
+  "lon": -80.2261,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Milan",
+  "country": "Italy",
+  "lat": 45.4719,
+  "lon": 9.2031,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Minsk",
+  "country": "Belarus",
+  "lat": 53.9019,
+  "lon": 27.5647,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Monterrey",
+  "country": "Mexico",
+  "lat": 25.6719,
+  "lon": -100.3319,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Montréal",
+  "country": "Canada",
+  "lat": 45.5019,
+  "lon": -73.5852,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Moscow",
+  "country": "Russia",
+  "lat": 55.7541,
+  "lon": 37.6136,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Mumbai",
+  "country": "India",
+  "lat": 19.0189,
+  "lon": 72.855,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Munich",
+  "country": "Germany",
+  "lat": 48.1319,
+  "lon": 11.573,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Nagoya",
+  "country": "Japan",
+  "lat": 35.1569,
+  "lon": 136.913,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Nanjing",
+  "country": "China",
+  "lat": 32.052,
+  "lon": 118.778,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Naples",
+  "country": "Italy",
+  "lat": 40.842,
+  "lon": 14.2431,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "New York",
+  "country": "United States of America",
+  "lat": 40.7519,
+  "lon": -73.982,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Newcastle",
+  "country": "United Kingdom",
+  "lat": 55.0023,
+  "lon": -1.6019,
+  "tz": "",
+  "money": "£"
+ },
+ {
+  "name": "Osaka",
+  "country": "Japan",
+  "lat": 34.752,
+  "lon": 135.4582,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Oslo",
+  "country": "Norway",
+  "lat": 59.9186,
+  "lon": 10.748,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Panama City",
+  "country": "Panama",
+  "lat": 8.97,
+  "lon": -79.535,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Paris",
+  "country": "France",
+  "lat": 48.8686,
+  "lon": 2.3314,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Philadelphia",
+  "country": "United States of America",
+  "lat": 40.0019,
+  "lon": -75.1719,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Porto",
+  "country": "Portugal",
+  "lat": 41.152,
+  "lon": -8.6219,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Prague",
+  "country": "Czechia",
+  "lat": 50.0853,
+  "lon": 14.464,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Pune",
+  "country": "India",
+  "lat": 18.532,
+  "lon": 73.8481,
+  "tz": "",
+  "money": "₹"
+ },
+ {
+  "name": "Pyongyang",
+  "country": "North Korea",
+  "lat": 39.0214,
+  "lon": 125.7527,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Quito",
+  "country": "Ecuador",
+  "lat": -0.213,
+  "lon": -78.502,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Recife",
+  "country": "Brazil",
+  "lat": -8.0737,
+  "lon": -34.9176,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Rio de Janeiro",
+  "country": "Brazil",
+  "lat": -22.9231,
+  "lon": -43.227,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Riyadh",
+  "country": "Saudi Arabia",
+  "lat": 24.6428,
+  "lon": 46.7708,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Rome",
+  "country": "Italy",
+  "lat": 41.8979,
+  "lon": 12.4813,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Rotterdam",
+  "country": "Netherlands",
+  "lat": 51.9219,
+  "lon": 4.478,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "San Francisco",
+  "country": "United States of America",
+  "lat": 37.7692,
+  "lon": -122.4172,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "San Juan",
+  "country": "Puerto Rico",
+  "lat": 18.44,
+  "lon": -66.13,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Santiago",
+  "country": "Chile",
+  "lat": -33.4481,
+  "lon": -70.669,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Santo Domingo",
+  "country": "Dominican Republic",
+  "lat": 18.472,
+  "lon": -69.902,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Sapporo",
+  "country": "Japan",
+  "lat": 43.0769,
+  "lon": 141.3381,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Seoul",
+  "country": "South Korea",
+  "lat": 37.5683,
+  "lon": 126.9978,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Shanghai",
+  "country": "China",
+  "lat": 31.2184,
+  "lon": 121.4346,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Shenzhen",
+  "country": "China",
+  "lat": 22.5543,
+  "lon": 114.1202,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Singapore",
+  "country": "Singapore",
+  "lat": 1.295,
+  "lon": 103.8539,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Sofia",
+  "country": "Bulgaria",
+  "lat": 42.6853,
+  "lon": 23.3147,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "St. Petersburg",
+  "country": "Russia",
+  "lat": 59.941,
+  "lon": 30.3141,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Stockholm",
+  "country": "Sweden",
+  "lat": 59.3527,
+  "lon": 18.0954,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Sydney",
+  "country": "Australia",
+  "lat": -33.9181,
+  "lon": 151.1832,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "São Paulo",
+  "country": "Brazil",
+  "lat": -23.5567,
+  "lon": -46.627,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Taipei",
+  "country": "Taiwan",
+  "lat": 25.0358,
+  "lon": 121.5683,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Tashkent",
+  "country": "Uzbekistan",
+  "lat": 41.3136,
+  "lon": 69.293,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Tbilisi",
+  "country": "Georgia",
+  "lat": 41.727,
+  "lon": 44.7888,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Tehran",
+  "country": "Iran",
+  "lat": 35.6739,
+  "lon": 51.4224,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Tel Aviv",
+  "country": "Israel",
+  "lat": 32.0819,
+  "lon": 34.7681,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Tianjin",
+  "country": "China",
+  "lat": 39.132,
+  "lon": 117.1981,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Tokyo",
+  "country": "Japan",
+  "lat": 35.687,
+  "lon": 139.7495,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Toronto",
+  "country": "Canada",
+  "lat": 43.7019,
+  "lon": -79.422,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Tunis",
+  "country": "Tunisia",
+  "lat": 36.8028,
+  "lon": 10.1797,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Turin",
+  "country": "Italy",
+  "lat": 45.0723,
+  "lon": 7.668,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Valencia",
+  "country": "Spain",
+  "lat": 39.487,
+  "lon": -0.402,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Vancouver",
+  "country": "Canada",
+  "lat": 49.2754,
+  "lon": -123.1236,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Vienna",
+  "country": "Austria",
+  "lat": 48.202,
+  "lon": 16.3647,
+  "tz": "",
+  "money": "€"
+ },
+ {
+  "name": "Warsaw",
+  "country": "Poland",
+  "lat": 52.2519,
+  "lon": 20.9981,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Washington",
+  "country": "United States of America",
+  "lat": 38.9015,
+  "lon": -77.0114,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Wuhan",
+  "country": "China",
+  "lat": 30.582,
+  "lon": 114.2681,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Xian",
+  "country": "China",
+  "lat": 34.277,
+  "lon": 108.8931,
+  "tz": "",
+  "money": "¥"
+ },
+ {
+  "name": "Yerevan",
+  "country": "Armenia",
+  "lat": 40.1831,
+  "lon": 44.5116,
+  "tz": "",
+  "money": "$"
+ },
+ {
+  "name": "Yokohama",
+  "country": "Japan",
+  "lat": 35.4307,
+  "lon": 139.602,
+  "tz": "",
+  "money": "¥"
+ }
+]
