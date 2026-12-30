@@ -1,0 +1,47 @@
+name: Build city packs
+
+on:
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: 'City names separated by spaces, or "all". Use quotes for two-word names.'
+        default: 'Lagos Dakar London'
+  schedule:
+    - cron: '0 3 1 * *'   # monthly
+
+permissions:
+  contents: write
+
+concurrency: packs
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WANTED: ${{ inputs.cities || 'all' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the current list of packs
+        run: |
+          mkdir -p packs
+          gh release download packs -p index.json -D packs || echo "No packs yet."
+
+      - name: Build
+        run: |
+          if [ "$WANTED" = "all" ]; then
+            python3 -u tools/build_packs.py --all --minutes 320
+          else
+            echo "$WANTED" | xargs python3 -u tools/build_packs.py --cities
+          fi
+
+      - name: Publish
+        if: always()
+        run: |
+          [ -f packs/index.json ] || exit 0
+          gh release view packs >/dev/null 2>&1 || gh release create packs --title "City packs" \
+            --notes "Map data (c) OpenStreetMap contributors, available under the ODbL."
+          if ls packs/*.zip >/dev/null 2>&1; then gh release upload packs packs/*.zip --clobber; fi
+          gh release upload packs packs/index.json --clobber
