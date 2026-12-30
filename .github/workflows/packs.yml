@@ -1,13 +1,15 @@
 name: Build city packs
 
 on:
+  push:
+    paths: ['tools/**', 'data/**', 'packs.request', '.github/workflows/packs.yml']
   workflow_dispatch:
     inputs:
       cities:
-        description: 'City names separated by spaces, or "all". Use quotes for two-word names.'
-        default: 'Lagos Dakar London'
+        description: 'City names separated by spaces, "existing" or "all". Quote two-word names.'
+        default: ''
   schedule:
-    - cron: '0 3 1 * *'   # monthly
+    - cron: '0 3 1 * *'   # monthly: refresh what is already published
 
 permissions:
   contents: write
@@ -20,9 +22,14 @@ jobs:
     timeout-minutes: 355
     env:
       GH_TOKEN: ${{ github.token }}
-      WANTED: ${{ inputs.cities || 'all' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      - name: Install map tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osmium-tool
+          python3 -m pip install -q --break-system-packages osmium shapely
 
       - name: Fetch the current list of packs
         run: |
@@ -30,9 +37,18 @@ jobs:
           gh release download packs -p index.json -D packs || echo "No packs yet."
 
       - name: Build
+        env:
+          ASKED: ${{ inputs.cities }}
+          EVENT: ${{ github.event_name }}
         run: |
+          WANTED="$ASKED"
+          if [ -z "$WANTED" ]; then
+            if [ "$EVENT" = "schedule" ]; then WANTED=existing; else WANTED=$(cat packs.request); fi
+          fi
           if [ "$WANTED" = "all" ]; then
-            python3 -u tools/build_packs.py --all --minutes 320
+            python3 -u tools/build_packs.py --all --minutes 300
+          elif [ "$WANTED" = "existing" ]; then
+            python3 -u tools/build_packs.py --existing --minutes 300
           else
             echo "$WANTED" | xargs python3 -u tools/build_packs.py --cities
           fi

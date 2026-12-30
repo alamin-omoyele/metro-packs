@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
-"""Builds "city packs": one zip per city that the game downloads ready-made.
+"""Builds "city packs" from OpenStreetMap country extracts (download.geofabrik.de).
 
-    python3 tools/build_packs.py --cities Lagos Dakar London
-    python3 tools/build_packs.py --all
+    python3 tools/build_packs.py --cities Lagos Abuja London
 
-A pack holds core.json (lines, water, airports, landmarks) and tiles/X_Y.json
-(roads, parks, land use), so the game only loads what is on screen.
+A pack is a zip the game downloads ready-made:
+    core.json        lines, sea and water, airports, landmarks
+    tiles/X_Y.json   main roads, parks, land use    (seen zoomed out)
+    near/X_Y.json    every street and building      (seen close up)
+Needs: pip install osmium shapely, and the osmium-tool program for large extracts.
 Map data (c) OpenStreetMap contributors, ODbL.
 """
-import argparse, datetime, json, math, os, re, sys, time, zipfile
-import urllib.error, urllib.parse, urllib.request
+import argparse, datetime, json, math, os, re, shutil, subprocess, sys, time, urllib.request, zipfile
+
+import osmium
+from shapely.geometry import LineString, Point, Polygon, box as rectangle, shape
+from shapely.ops import polygonize, unary_union
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TILE = 0.05  # degrees; must match scripts/tiles.gd
-SERVERS = ["https://overpass-api.de/api/interpreter",
-           "https://overpass.private.coffee/api/interpreter"]
+TILE, NEAR = 0.05, 0.02          # degrees; must match scripts/tiles.gd
+INDEX_URL = "https://download.geofabrik.de/index-v1.json"
 PALETTE = ["#3ea0ff", "#ff5c6c", "#4cd97b", "#ffb347", "#c38bff", "#2fd6d0", "#ff7ac8", "#e6e65a"]
-ROUTES = ('rel["route"~"^(subway|light_rail|tram)$"]({b});'
-          'rel["route"="train"]["service"!~"^(long_distance|high_speed|night)$"]({b});')
-PAUSE = 4.0
-
-
-class Failed(Exception):
-    pass
+MODES = {"subway": "metro", "light_rail": "metro", "tram": "tram", "train": "train"}
+MAIN = {"motorway", "trunk", "primary", "secondary", "tertiary"}
+STREET = {"residential", "unclassified", "living_street", "pedestrian", "service"}
+BUILDING_REACH = 0.0055          # about 600 m from a station
+MOST_BUILDINGS = 1400            # per near tile, biggest first
 
 
 def slug(name):
@@ -30,100 +32,91 @@ def slug(name):
     return name.lower().replace(" ", "_").replace(".", "").replace(",", "")
 
 
-# ------------------------------------------------------------ asking OpenStreetMap
-
-def ask(query, servers, attempts=4):
-    agent = "MetroWorldPacks/1.0 " + os.environ.get("GITHUB_REPOSITORY", "(personal game project)")
-    why = ""
-    for attempt in range(attempts):
-        request = urllib.request.Request(
-            servers[attempt % len(servers)], urllib.parse.urlencode({"data": query}).encode(),
-            {"User-Agent": agent})
-        try:
-            with urllib.request.urlopen(request, timeout=400) as reply:
-                data = json.load(reply)
-            time.sleep(PAUSE)
-            if "remark" not in data:  # a remark means the server gave up part way
-                return data["elements"]
-            why = data["remark"][:120]
-        except (urllib.error.URLError, OSError, ValueError) as error:
-            why = str(error)[:120]
-        wait = PAUSE * 4 * (attempt + 1)
-        print("      retrying in %ds (%s)" % (wait, why), flush=True)
-        time.sleep(wait)
-    raise Failed(why)
-
-
-def ask_area(template, box, servers, depth=0):
-    """Asks for a box; if the server can't manage it, asks for four quarters."""
-    s, w, n, e = box
-    query = "[out:json][timeout:300][maxsize:536870912];" + template.format(b="%f,%f,%f,%f" % box)
-    try:
-        return ask(query, servers, attempts=3)
-    except Failed:
-        if depth >= 2:
-            raise
-    print("      splitting the area into four", flush=True)
-    found, seen = [], set()
-    lat, lon = (s + n) / 2, (w + e) / 2
-    for quarter in [(s, w, lat, lon), (s, lon, lat, e), (lat, w, n, lon), (lat, lon, n, e)]:
-        for item in ask_area(template, quarter, servers, depth + 1):
-            key = (item.get("type"), item.get("id"))
-            if key not in seen:
-                seen.add(key)
-                found.append(item)
-    return found
-
-
-# ------------------------------------------------------------ shapes
-
-def point(p):
-    return [round(p["lon"], 5), round(p["lat"], 5)]
-
-
-def points(geometry):
-    return [point(p) for p in geometry if p]
+def file_name(city):
+    plain = re.sub(r"[^a-z0-9]+", "_", slug(city["name"]).encode("ascii", "ignore").decode())
+    return plain.strip("_") + ".zip"
 
 
 def gap(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
-def simplify(path, tolerance=0.00008):
-    """Drops points that barely change the shape (Douglas-Peucker)."""
+def rounded(coords):
+    return [[round(x, 5), round(y, 5)] for x, y in coords]
+
+
+def thin(path, tolerance=0.00005):
     if len(path) < 3:
-        return path
-    keep = [False] * len(path)
-    keep[0] = keep[-1] = True
-    stack = [(0, len(path) - 1)]
-    while stack:
-        first, last = stack.pop()
-        ax, ay = path[first]
-        dx, dy = path[last][0] - ax, path[last][1] - ay
-        length = dx * dx + dy * dy
-        worst, at = tolerance, None
-        for i in range(first + 1, last):
-            px, py = path[i][0] - ax, path[i][1] - ay
-            t = max(0.0, min(1.0, (px * dx + py * dy) / length)) if length else 0.0
-            d = math.hypot(px - t * dx, py - t * dy)
-            if d > worst:
-                worst, at = d, i
-        if at is not None:
-            keep[at] = True
-            stack += [(first, at), (at, last)]
-    return [p for p, k in zip(path, keep) if k]
+        return rounded(path)
+    return rounded(LineString(path).simplify(tolerance, preserve_topology=False).coords)
 
 
-def ring(path, smallest=0.0):
-    """A closed way as an open ring, or None if it is too small or not closed."""
-    if len(path) < 4 or path[0] != path[-1]:
+def ring_of(coords, tolerance=0.00005):
+    if len(coords) < 4:
         return None
-    lons, lats = [p[0] for p in path], [p[1] for p in path]
-    if max(lons) - min(lons) < smallest and max(lats) - min(lats) < smallest:
+    simple = Polygon(coords).simplify(tolerance)
+    if simple.is_empty or simple.geom_type != "Polygon":
         return None
-    half = len(path) // 2  # simplify the two halves so the ends don't collapse
-    out = simplify(path[:half + 1])[:-1] + simplify(path[half:])[:-1]
+    out = rounded(simple.exterior.coords)[:-1]
     return out if len(out) > 2 else None
+
+
+# ------------------------------------------------------------ getting the data
+
+def download(url, path):
+    print("   downloading %s" % url, flush=True)
+    request = urllib.request.Request(url, headers={"User-Agent": "MetroWorldPacks/2.0"})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=600) as reply, open(path + ".part", "wb") as out:
+                shutil.copyfileobj(reply, out, 1 << 20)
+            os.replace(path + ".part", path)
+            return path
+        except OSError as error:
+            if attempt == 3:
+                raise
+            print("      retrying (%s)" % error, flush=True)
+            time.sleep(20 * (attempt + 1))
+
+
+def extract_for(city, index):
+    """The smallest Geofabrik extract whose outline holds the city."""
+    here = Point(city["lon"], city["lat"])
+    best = None
+    for feature in index["features"]:
+        url = feature["properties"].get("urls", {}).get("pbf")
+        if url and feature.get("geometry"):
+            outline = shape(feature["geometry"])
+            if outline.contains(here) and (best is None or outline.area < best[0]):
+                best = (outline.area, url)
+    if best is None:
+        raise RuntimeError("no map extract covers this city")
+    return best[1]
+
+
+def cut(source, city, work):
+    """A much smaller file holding only the city and its surroundings."""
+    if not shutil.which("osmium"):
+        return source
+    target = os.path.join(work, "cut.osm.pbf")
+    area = "%f,%f,%f,%f" % (city["lon"] - 0.75, city["lat"] - 0.45, city["lon"] + 0.75, city["lat"] + 0.45)
+    subprocess.run(["osmium", "extract", "--overwrite", "-s", "smart", "-b", area, source, "-o", target],
+                   check=True)
+    return target
+
+
+# ------------------------------------------------------------ lines
+
+def read_routes(source):
+    routes = []
+    for rel in osmium.FileProcessor(source, osmium.osm.RELATION):
+        if rel.tags.get("type") != "route" or rel.tags.get("route") not in MODES:
+            continue
+        if rel.tags.get("route") == "train" and rel.tags.get("service") in ("long_distance", "high_speed", "night"):
+            continue
+        routes.append((dict((t.k, t.v) for t in rel.tags),
+                       [(m.type, m.ref, m.role) for m in rel.members]))
+    return routes
 
 
 def chain(pieces):
@@ -144,83 +137,128 @@ def chain(pieces):
     return path
 
 
-def rings(pieces):
-    """Joins the outline pieces of a lake into closed rings."""
-    left, closed = [list(p) for p in pieces if len(p) > 1], []
-    while left:
-        out = left.pop()
-        while out[0] != out[-1]:
-            for i, p in enumerate(left):
-                if out[-1] in (p[0], p[-1]):
-                    if p[0] != out[-1]:
-                        p.reverse()
-                    out += p[1:]
-                    del left[i]
-                    break
-            else:
-                break
-        if out[0] == out[-1] and len(out) > 3:
-            closed.append(out[:-1])
-    return closed
+def station_name(name):
+    """"Bank Platform 5" and "Bank" are the same station."""
+    return re.sub(r"\s*[\(\[]?\b(platforms?|bay)\s*[0-9a-z&/ -]{0,6}[\)\]]?$", "", name, flags=re.I).strip() or name
 
 
-# ------------------------------------------------------------ lines
-
-def read_lines(elements):
-    nodes = {e["id"]: e for e in elements if e["type"] == "node"}
-    routes = []
-    for rel in elements:
-        if rel["type"] != "relation":
-            continue
+def build_lines(routes, stops_at, ways):
+    found = []
+    for tags, members in routes:
         stops, pieces = [], []
-        for m in rel.get("members", []):
-            role = m.get("role", "")
-            if m["type"] == "node" and role.startswith("stop"):
-                node = nodes.get(m["ref"])
-                if node:
-                    tags = node.get("tags", {})
-                    name = tags.get("name:en", tags.get("name", ""))
-                    if name and (not stops or stops[-1][0] != name):
-                        stops.append([name, point(node)])
-            elif m["type"] == "way" and not role.startswith("platform") and "geometry" in m:
-                piece = points(m["geometry"])
-                if len(piece) > 1:
-                    pieces.append(piece)
+        for kind, ref, role in members:
+            if kind == "n" and role.startswith("stop") and ref in stops_at:
+                name, at = stops_at[ref]
+                name = station_name(name)
+                if name and (not stops or stops[-1][0] != name):
+                    stops.append([name, at])
+            elif kind == "w" and not role.startswith("platform") and ref in ways:
+                pieces.append(ways[ref])
         if len(stops) > 1 and pieces:
-            routes.append((rel.get("tags", {}), stops, pieces))
-    # One line is usually mapped once per direction: keep the longest version,
-    # plus any branch that adds at least two stations of its own.
-    routes.sort(key=lambda r: -len(r[1]))
-    result, covered = [], {}
-    for tags, stops, pieces in routes:
+            found.append((tags, stops, pieces))
+    return tidy_lines(found)
+
+
+def tidy_lines(found):
+    """One entry per real line: drops the return direction and short variants."""
+    found.sort(key=lambda r: -len(r[1]))
+    result, by_key, by_mode = [], {}, {}
+    for tags, stops, pieces in found:
+        mode = MODES[tags.get("route", "subway")]
         key = tags.get("name", "").split(":")[0].strip() or str(tags.get("ref", "Line"))
-        seen = covered.get(key)
-        branch = seen is not None
-        if branch and sum(s[0] not in seen for s in stops) < 2:
+        names = {s[0] for s in stops}
+        everywhere = by_mode.setdefault(mode, set())
+        fresh = len(names - everywhere)
+        same = by_key.get(key)
+        if mode == "train":
+            # Timetables map dozens of services over the same rails.
+            if fresh < max(2, 0.3 * len(names)):
+                continue
+        elif same is not None and len(names - same) < max(3, 0.2 * len(names)):
             continue
-        covered.setdefault(key, set()).update(s[0] for s in stops)
-        label = "%s (to %s)" % (key, stops[-1][0]) if branch else key
-        mode = {"tram": "tram", "train": "train"}.get(tags.get("route"), "metro")
-        colour = tags.get("colour", PALETTE[(len(covered) - 1) % len(PALETTE)])
+        everywhere |= names
+        label = key if same is None else "%s (to %s)" % (key, stops[-1][0])
+        by_key.setdefault(key, set()).update(names)
+        colour = tags.get("colour", PALETTE[(len(by_key) - 1) % len(PALETTE)])
         result.append({"name": label, "mode": mode, "color": colour,
-                       "track": chain(pieces), "stations": stops})
+                       "track": rounded(chain(pieces)), "stations": stops})
     return result
 
 
-def inside(p, box):
-    s, w, n, e = box
+def untangle(path, near=0.0002, reach=0.03):
+    """Cuts places where joined-up map pieces run on, double back and return.
+    Same rule as scripts/geo.gd, done here so the game needn't."""
+    def closest(p, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = dx * dx + dy * dy
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length)) if length else 0.0
+        return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+    def back_on_itself(a, b, c):
+        ux, uy, vx, vy = b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]
+        size = math.hypot(ux, uy) * math.hypot(vx, vy)
+        return size > 0 and (ux * vx + uy * vy) / size < -0.2
+
+    out = list(path)
+    i = 0
+    while i < len(out) - 2:
+        travelled, turned, back = 0.0, False, -1
+        for j in range(i + 1, len(out)):
+            a, b = out[j - 1], out[j]
+            travelled += gap(a, b)
+            if travelled > reach:
+                break
+            if j >= i + 2 and back_on_itself(out[j - 2], a, b):
+                turned = True
+            if turned and travelled > near * 4 and closest(out[i], a, b) < near:
+                back = j
+        if back > i + 1:
+            del out[i + 1:back]
+        i += 1
+    i = 1
+    while i < len(out) - 1:
+        if back_on_itself(out[i - 1], out[i], out[i + 1]) \
+                and min(gap(out[i - 1], out[i]), gap(out[i], out[i + 1])) < near * 2:
+            del out[i]
+            i = max(1, i - 1)
+        else:
+            i += 1
+    return out
+
+
+def thin_out_trains(lines):
+    """National rail maps dozens of services over the same rails. Judged by the
+    stations left inside the city, keep only those that reach somewhere new."""
+    covered, kept = set(), [l for l in lines if l["mode"] != "train"]
+    for line in kept:
+        covered |= {s[0] for s in line["stations"]}
+    trains = sorted((l for l in lines if l["mode"] == "train"), key=lambda l: -len(l["stations"]))
+    per_name = {}
+    for line in trains:
+        key = line["name"].split(" (to ")[0]
+        if per_name.get(key, 0) >= 2:
+            continue
+        names = {s[0] for s in line["stations"]}
+        fresh = len(names - covered)
+        if fresh >= 3 and fresh >= 0.4 * len(names):
+            covered |= names
+            per_name[key] = per_name.get(key, 0) + 1
+            kept.append(line)
+    if trains and not any(l["mode"] == "train" for l in kept):
+        kept.append(trains[0])  # a city with one short rail line keeps it
+    return kept
+
+
+def inside(p, b):
+    s, w, n, e = b
     return s <= p[1] <= n and w <= p[0] <= e
 
 
-def nearest(path, p):
-    return min(range(len(path)), key=lambda i: gap(path[i], p))
-
-
-def clip_line(line, box):
+def clip_line(line, b):
     """Cuts a long-distance line down to the city. Returns (line, exits)."""
     runs, run = [], []
     for p in line["track"]:
-        if inside(p, box):
+        if inside(p, b):
             run.append(p)
         elif run:
             runs.append(run)
@@ -230,61 +268,314 @@ def clip_line(line, box):
     if not runs:
         return None, []
     track = max(runs, key=len)
-    stations = [s for s in line["stations"]
-                if inside(s[1], box) and gap(track[nearest(track, s[1])], s[1]) < 0.01]
+    near = lambda path, p: min(range(len(path)), key=lambda i: gap(path[i], p))
+    stations = [s for s in line["stations"] if inside(s[1], b) and gap(track[near(track, s[1])], s[1]) < 0.01]
     if len(track) < 2 or len(stations) < 2:
         return None, []
     exits = []
+    full = line["track"]
     for terminus in (line["stations"][0], line["stations"][-1]):
-        if not inside(terminus[1], box):
-            # Which end of the kept track heads towards that terminus.
-            full = line["track"]
-            there = nearest(full, terminus[1])
-            ends = [track[0], track[-1]]
-            end = min(ends, key=lambda p: abs(full.index(p) - there))
+        if not inside(terminus[1], b):
+            there = near(full, terminus[1])
+            end = min([track[0], track[-1]], key=lambda p: abs(full.index(p) - there))
             exits.append([terminus[0], end, line["name"]])
     return dict(line, track=track, stations=stations), exits
 
 
-def city_box(city, lines):
+def map_box(city, lines):
+    """The area to map: the lines plus a margin, widened to a landscape screen."""
     local = [p for l in lines if l["mode"] != "train" for p in l["track"]]
-    if not local:  # trains only: stay around the city centre
-        return (city["lat"] - 0.15, city["lon"] - 0.2, city["lat"] + 0.15, city["lon"] + 0.2)
+    if not local:
+        local = [[city["lon"] - 0.12, city["lat"] - 0.08], [city["lon"] + 0.12, city["lat"] + 0.08]]
     lons, lats = [p[0] for p in local], [p[1] for p in local]
-    return (min(lats) - 0.03, min(lons) - 0.05, max(lats) + 0.03, max(lons) + 0.05)
+    s, w, n, e = min(lats) - 0.035, min(lons) - 0.035, max(lats) + 0.035, max(lons) + 0.035
+    shrink = math.cos(math.radians(city["lat"]))
+    wide, tall = (e - w) * shrink, n - s
+    if wide < tall * 1.6:
+        extra = (tall * 1.6 - wide) / shrink / 2
+        w, e = w - extra, e + extra
+    elif wide > tall * 2.0:
+        extra = (wide / 2.0 - tall) / 2
+        s, n = s - extra, n + extra
+    return (s, w, n, e)
+
+
+# ------------------------------------------------------------ the sea
+
+def sea_polygons(coasts, b):
+    """Coastlines are lines with the water on their right. Cut the box into faces
+    along them and keep the faces the water side points into."""
+    s, w, n, e = b
+    area = rectangle(w, s, e, n)
+    lines = [LineString(c) for c in coasts if len(c) > 1]
+    lines = [l for l in lines if l.intersects(area)]
+    if not lines:
+        return []
+    faces = list(polygonize(unary_union([area.exterior] + [l.intersection(area) for l in lines])))
+    votes = [0] * len(faces)
+    for coast in coasts:
+        for (ax, ay), (bx, by) in zip(coast, coast[1:]):
+            length = math.hypot(bx - ax, by - ay)
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            if length == 0 or not (w < mx < e and s < my < n):
+                continue
+            step = 0.00002
+            for side, value in ((1, 1), (-1, -1)):  # right of travel is water
+                p = Point(mx + side * (by - ay) / length * step, my - side * (bx - ax) / length * step)
+                for i, face in enumerate(faces):
+                    if face.bounds[0] <= p.x <= face.bounds[2] and face.bounds[1] <= p.y <= face.bounds[3] \
+                            and face.contains(p):
+                        votes[i] += value
+                        break
+    out = []
+    for face, vote in zip(faces, votes):
+        if vote > 0:
+            face = face.simplify(0.00005)
+            out.append([rounded(face.exterior.coords)[:-1]] +
+                       [rounded(hole.coords)[:-1] for hole in face.interiors])
+    return out
+
+
+# ------------------------------------------------------------ reading the map
+
+def title_of(tags):
+    return tags.get("name:en") or tags.get("name") or ""
+
+
+def landmark_kind(tags):
+    if tags.get("leisure") == "stadium":
+        return "stadium"
+    if tags.get("tourism") == "museum":
+        return "museum"
+    if tags.get("amenity") == "university":
+        return "university"
+    if "wikidata" in tags and (tags.get("tourism") == "attraction" or tags.get("historic") == "monument"):
+        return "sight"
+    return ""
+
+
+class Map:
+    """Everything the pack needs, gathered in one pass over the file."""
+
+    def __init__(self, source, route_ways, stop_nodes, close):
+        self.close = close          # only buildings near a station are kept
+        self.ways, self.stops = {}, {}
+        self.roads, self.coasts, self.water, self.green, self.land = [], [], [], [], []
+        self.buildings, self.airports, self.terminals, self.runways = [], [], [], []
+        self.marks, self.tunnels = [], []
+        processor = osmium.FileProcessor(source).with_locations().with_areas() \
+            .with_filter(osmium.filter.EmptyTagFilter())
+        for item in processor:
+            if item.is_node():
+                if item.id in stop_nodes:
+                    self.stops[item.id] = (title_of(item.tags), [round(item.lon, 5), round(item.lat, 5)])
+                if item.tags and landmark_kind(item.tags) and title_of(item.tags):
+                    self.marks.append((title_of(item.tags), [item.lon, item.lat], landmark_kind(item.tags)))
+            elif item.is_way():
+                self.way(item, route_ways)
+            elif item.is_area():
+                self.area(item)
+
+    def way(self, item, route_ways):
+        tags = item.tags
+        kind = tags.get("highway", "")
+        wanted = item.id in route_ways
+        coast = tags.get("natural") == "coastline"
+        runway = tags.get("aeroway") == "runway"
+        kind = kind[:-5] if kind.endswith("_link") else kind
+        if not (wanted or coast or runway or kind in MAIN or kind in STREET):
+            return
+        try:
+            path = [(n.location.lon, n.location.lat) for n in item.nodes]
+        except osmium.InvalidLocationError:
+            return
+        if len(path) < 2:
+            return
+        if wanted:
+            self.ways[item.id] = [list(p) for p in path]
+            if tags.get("tunnel", "no") != "no":
+                self.tunnels.append(("tunnel", thin(path)))
+        if coast:
+            self.coasts.append(path)
+        elif runway:
+            self.runways.append(thin(path))
+        elif kind in MAIN or (kind in STREET and tags.get("service") not in ("parking_aisle", "driveway")):
+            self.roads.append((kind, path, title_of(tags) if kind in MAIN else ""))
+
+    def area(self, item):
+        tags = item.tags
+        building = "building" in tags
+        natural, leisure = tags.get("natural"), tags.get("leisure")
+        use, aero = tags.get("landuse"), tags.get("aeroway")
+        water = natural == "water" or tags.get("waterway") == "riverbank" or use in ("reservoir", "basin")
+        green = leisure in ("park", "garden", "golf_course", "pitch", "nature_reserve", "cemetery") \
+            or natural in ("wood", "beach", "wetland", "scrub") \
+            or use in ("forest", "grass", "recreation_ground", "meadow", "cemetery", "farmland")
+        plot = {"residential": "residential", "commercial": "commercial", "retail": "commercial",
+                "industrial": "industrial", "railway": "industrial"}.get(use)
+        mark = landmark_kind(tags)
+        if building and not mark and aero != "terminal":
+            # A big city has millions of buildings; drop the far ones straight away.
+            for ring in item.outer_rings():
+                first = next(iter(ring))
+                if (int(first.lon // BUILDING_REACH), int(first.lat // BUILDING_REACH)) not in self.close:
+                    return
+                break
+        if not (building or water or green or plot or mark or aero in ("aerodrome", "terminal")):
+            return
+        try:
+            outlines = []
+            for outer in item.outer_rings():
+                out = [(n.location.lon, n.location.lat) for n in outer]
+                holes = [[(n.location.lon, n.location.lat) for n in inner] for inner in item.inner_rings(outer)]
+                outlines.append((out, holes))
+        except osmium.InvalidLocationError:
+            return
+        for out, holes in outlines:
+            if len(out) < 4:
+                continue
+            if mark and title_of(tags):
+                middle = Polygon(out).centroid
+                self.marks.append((title_of(tags), [middle.x, middle.y], mark))
+                mark = ""
+            if aero == "terminal":
+                ring = ring_of(out)
+                if ring:
+                    self.terminals.append(ring)
+            elif building:
+                self.buildings.append((tags.get("building:levels", ""), out))
+            elif water:
+                ring = ring_of(out)
+                if ring:
+                    self.water.append([ring] + [r for r in (ring_of(h) for h in holes) if r])
+            elif aero == "aerodrome" and (tags.get("iata") or "international" in title_of(tags).lower()):
+                ring = ring_of(out, 0.0001)
+                if ring:
+                    self.airports.append([title_of(tags), ring])
+            elif green:
+                ring = ring_of(out, 0.0001)
+                if ring:
+                    self.green.append(ring)
+            elif plot:
+                ring = ring_of(out, 0.0001)
+                if ring:
+                    self.land.append([plot, ring])
+
+
+# ------------------------------------------------------------ cutting into tiles
+
+def key_of(p, size):
+    return "%d_%d" % (math.floor(p[0] / size), math.floor(p[1] / size))
+
+
+def split(path, size):
+    """A line cut where it crosses from one tile into the next. Long straight
+    stretches get extra points first, and neighbouring parts overlap by one, so
+    every tile knows about every road that enters it."""
+    dense = path[:1]
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        steps = max(1, math.ceil(math.hypot(bx - ax, by - ay) / (size / 8)))
+        dense += [[round(ax + (bx - ax) * k / steps, 5), round(ay + (by - ay) * k / steps, 5)]
+                  for k in range(1, steps + 1)]
+    start = 0
+    for i in range(1, len(dense)):
+        if key_of(dense[i], size) != key_of(dense[start], size):
+            yield key_of(dense[start], size), dense[max(start - 1, 0):i + 1]
+            start = i
+    if len(dense) - start > 1:
+        yield key_of(dense[start], size), dense[max(start - 1, 0):]
+
+
+def middle_of(ring):
+    return [sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)]
+
+
+def cells_near(points):
+    """Grid squares within reach of any of these places."""
+    step = BUILDING_REACH
+    return {(int(p[0] // step) + i, int(p[1] // step) + j) for p in points for i in (-1, 0, 1) for j in (-1, 0, 1)}
+
+
+def make_tiles(found, lines, b):
+    s, w, n, e = b
+    far, near = {}, {}
+    tile = lambda key: far.setdefault(key, {"roads": [], "green": [], "land": []})
+    fine = lambda key: near.setdefault(key, {"roads": [], "buildings": []})
+    for kind, path, name in found.roads:
+        if not any(w <= x <= e and s <= y <= n for x, y in path):
+            continue
+        simple = thin(path, 0.00004)
+        if kind in MAIN:
+            for key, part in split(thin(path, 0.00012), TILE):
+                tile(key)["roads"].append([kind, part])
+        for key, part in split(simple, NEAR):
+            fine(key)["roads"].append([kind, part, name])
+    for ring in found.green:
+        if inside(middle_of(ring), b):
+            tile(key_of(middle_of(ring), TILE))["green"].append(ring)
+    for kind, ring in found.land:
+        if inside(middle_of(ring), b):
+            tile(key_of(middle_of(ring), TILE))["land"].append([kind, ring])
+
+    # Real building shapes near the stations; the game fills in the rest.
+    step = BUILDING_REACH
+    close = cells_near([p for line in lines for _, p in line["stations"]])
+    sized = {}
+    for levels, out in found.buildings:
+        x, y = out[0]
+        if (int(x // step), int(y // step)) not in close:
+            continue
+        ring = ring_of(out, 0.00003)
+        if not ring:
+            continue
+        xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+        size = (max(xs) - min(xs)) * (max(ys) - min(ys))
+        try:
+            height = max(1, min(60, int(float(levels))))
+        except ValueError:
+            height = 2
+        sized.setdefault(key_of(ring[0], NEAR), []).append((size, height, ring))
+    for key, list_ in sized.items():
+        list_.sort(key=lambda item: -item[0])
+        fine(key)["buildings"] = [[h, ring] for _, h, ring in list_[:MOST_BUILDINGS]]
+    return far, near
+
+
+def pick_landmarks(marks, lines, built_in):
+    stops = [s[1] for l in lines for s in l["stations"]]
+    out = [[m[0], m[1], m[2] if len(m) > 2 else "sight"] for m in built_in]
+    names = {m[0] for m in out}
+    ranked = []
+    order = {"sight": 0, "stadium": 0, "museum": 1, "university": 2}
+    for name, at, kind in marks:
+        if name not in names:
+            names.add(name)
+            near = min(gap(p, at) for p in stops)
+            if near < 0.012:
+                ranked.append((order[kind], near, name, at, kind))
+    ranked.sort()
+    out += [[name, [round(at[0], 5), round(at[1], 5)], kind] for _, _, name, at, kind in ranked]
+    return out[:24]
 
 
 # ------------------------------------------------------------ one city
 
-def tile_of(p):
-    return "%d_%d" % (math.floor(p[0] / TILE), math.floor(p[1] / TILE))
-
-
-def tile_for(tiles, key):
-    return tiles.setdefault(key, {"roads": [], "green": [], "land": []})
-
-
-def add_road(tiles, kind, path):
-    """Splits a road where it crosses from one tile into the next."""
-    start = 0
-    for i in range(1, len(path)):
-        if tile_of(path[i]) != tile_of(path[start]):
-            tile_for(tiles, tile_of(path[start]))["roads"].append([kind, path[start:i + 1]])
-            start = i
-    if len(path) - start > 1:
-        tile_for(tiles, tile_of(path[start]))["roads"].append([kind, path[start:]])
-
-
-def centre(shape):
-    return [sum(p[0] for p in shape) / len(shape), sum(p[1] for p in shape) / len(shape)]
-
-
-def build_city(city, servers):
+def build_city(city, source, work):
     name = city["name"]
-    around = (city["lat"] - 0.25, city["lon"] - 0.35, city["lat"] + 0.25, city["lon"] + 0.35)
-    print("   lines", flush=True)
-    query = "[out:json][timeout:300];(%s)->.r;.r out geom;node(r.r);out;"
-    found = read_lines(ask(query % ROUTES.format(b="%f,%f,%f,%f" % around), servers))
+    small = cut(source, city, work)
+    print("   reading lines", flush=True)
+    routes = read_routes(small)
+    route_ways = {ref for _, members in routes for kind, ref, _ in members if kind == "w"}
+    stop_nodes = {ref for _, members in routes for kind, ref, role in members
+                  if kind == "n" and role.startswith("stop")}
+    where = [[n.lon, n.lat] for n in osmium.FileProcessor(small, osmium.osm.NODE) if n.id in stop_nodes]
+    built = os.path.join(ROOT, "data", "cities", slug(name) + ".json")
+    if os.path.exists(built):
+        with open(built, encoding="utf-8") as f:
+            where += [p for l in json.load(f)["lines"] for _, p in l["stations"]]
+    print("   reading the map", flush=True)
+    found = Map(small, route_ways, stop_nodes, cells_near(where))
+    lines = build_lines(routes, found.stops, found.ways)
 
     # A city that ships with the game keeps its hand-checked lines, so saves still match.
     built_in = os.path.join(ROOT, "data", "cities", slug(name) + ".json")
@@ -292,152 +583,78 @@ def build_city(city, servers):
     if os.path.exists(built_in):
         with open(built_in, encoding="utf-8") as f:
             base = json.load(f)
-        found = base["lines"] + [l for l in found if l["mode"] != "metro"]
         for line in base["lines"]:
             line.setdefault("mode", "metro")
-    if not found:
-        raise Failed("no metro, tram or train lines are mapped here")
+        lines = base["lines"] + [l for l in lines if l["mode"] == "tram" or l["mode"] == "train"]
 
-    box = city_box(city, found)
-    lines, exits = [], []
-    for line in found:
-        if line["mode"] == "train" and not all(inside(p, box) for p in line["track"]):
-            line, ways_out = clip_line(line, box)
+    # Only lines that are really in this city.
+    around = (city["lat"] - 0.3, city["lon"] - 0.45, city["lat"] + 0.3, city["lon"] + 0.45)
+    lines = [l for l in lines if any(inside(s[1], around) for s in l["stations"])]
+    if not lines:
+        raise RuntimeError("no metro, tram or train lines are mapped here")
+    b = map_box(city, lines)
+    kept, exits = [], []
+    for line in lines:
+        if not all(inside(p, b) for p in line["track"]):
+            line, ways_out = clip_line(line, b)
             exits += ways_out
         if line:
-            lines.append(line)
-    if not lines:
-        raise Failed("no line has two stations inside the city")
+            kept.append(line)
+    kept = thin_out_trains(kept)
+    if not kept:
+        raise RuntimeError("no line has two stations inside the city")
 
-    tiles = {}
-    print("   water", flush=True)
-    water, shores = [], []
-    for e in ask_area('(way["natural"~"^(water|coastline)$"]({b});relation["natural"="water"]({b}););out geom;',
-                      box, servers):
-        if e["type"] == "relation":
-            outer, inner = [], []
-            for m in e.get("members", []):
-                if "geometry" in m:
-                    (inner if m.get("role") == "inner" else outer).append(points(m["geometry"]))
-            islands = rings(inner)
-            for i, shape in enumerate(rings(outer)):
-                water.append([simplify(shape)] + (islands if i == 0 else []))
-        else:
-            path = points(e.get("geometry", []))
-            if e.get("tags", {}).get("natural") == "coastline":
-                shores.append(simplify(path))
-            elif ring(path, 0.0004):
-                water.append([ring(path)])
+    for line in kept:
+        line["track"] = untangle(line["track"])
+    used = set()  # the save file tells lines apart by name
+    for line in kept:
+        name_, n = line["name"], 2
+        while line["name"] in used:
+            line["name"], n = "%s %d" % (name_, n), n + 1
+        used.add(line["name"])
 
-    print("   parks and land use", flush=True)
-    for e in ask_area('(way["leisure"~"^(park|nature_reserve|golf_course)$"]({b});'
-                      'way["natural"~"^(wood|beach)$"]({b});'
-                      'way["landuse"~"^(forest|grass|recreation_ground|residential|commercial|retail|industrial)$"]({b}););out geom;',
-                      box, servers):
-        shape = ring(points(e.get("geometry", [])), 0.001)
-        if not shape:
-            continue
-        use = e.get("tags", {}).get("landuse", "")
-        tile = tile_for(tiles, tile_of(centre(shape)))
-        if use in ("residential", "commercial", "retail", "industrial"):
-            tile["land"].append(["commercial" if use == "retail" else use, shape])
-        else:
-            tile["green"].append(shape)
-
-    print("   roads", flush=True)
-    for e in ask_area('way["highway"~"^(motorway|trunk|primary|secondary)$"]({b});out geom;', box, servers):
-        path = simplify(points(e.get("geometry", [])))
-        if len(path) > 1:
-            add_road(tiles, e.get("tags", {}).get("highway", "primary"), path)
-
-    print("   airports", flush=True)
-    airports, runways = [], []
-    for e in ask_area('(way["aeroway"~"^(aerodrome|runway)$"]({b});relation["aeroway"="aerodrome"]({b}););out geom;',
-                      box, servers):
-        tags = e.get("tags", {})
-        title = tags.get("name:en", tags.get("name", ""))
-        if tags.get("aeroway") == "runway":
-            runways.append(points(e.get("geometry", [])))
-            continue
-        if e["type"] == "relation":
-            outlines = rings([points(m["geometry"]) for m in e.get("members", [])
-                              if "geometry" in m and m.get("role") != "inner"])
-        else:
-            outlines = [ring(points(e.get("geometry", [])))]
-        for shape in outlines:
-            if shape:
-                airports.append([title, shape])
-
-    print("   landmarks", flush=True)
-    marks, names = [], set()
-    for e in ask_area('(nwr["tourism"~"^(attraction|museum)$"]["wikidata"]({b});'
-                      'nwr["historic"="monument"]["wikidata"]({b}););out center 400;', box, servers):
-        tags = e.get("tags", {})
-        title = tags.get("name:en", tags.get("name", ""))
-        at = e.get("center", e)
-        if not title or title in names or "lat" not in at:
-            continue
-        names.add(title)
-        near = min(gap(s[1], point(at)) for l in lines for s in l["stations"])
-        if near < 0.012:
-            marks.append((near, title, point(at)))
-    marks = [[t, p] for _, t, p in sorted(marks)[:20]]
-
-    print("   tunnels and bridges", flush=True)
-    sections = []
-    query = "[out:json][timeout:300];(%s)->.r;(way(r.r)[\"tunnel\"];way(r.r)[\"bridge\"];);out geom;"
-    for e in ask(query % ROUTES.format(b="%f,%f,%f,%f" % box), servers):
-        path = simplify(points(e.get("geometry", [])))
-        if len(path) > 1 and any(inside(p, box) for p in path):
-            sections.append(["tunnel" if e.get("tags", {}).get("tunnel", "no") != "no" else "bridge", path])
-
-    core = {"format": 1, "city": name, "lat": city["lat"], "lon": city["lon"],
-            "modes": sorted({l["mode"] for l in lines}), "lines": lines,
-            "water": water + base.get("water", []), "shores": shores,
-            "airports": airports, "runways": runways, "sections": sections, "exits": exits,
-            "landmarks": marks or base.get("landmarks", []),
-            "buildings": base.get("buildings", []), "box": list(box), "tiles": sorted(tiles)}
-    return core, tiles
+    print("   sea, streets and buildings", flush=True)
+    far, near = make_tiles(found, kept, b)
+    area = rectangle(b[1], b[0], b[3], b[2])
+    touches = lambda ring: area.intersects(Polygon(ring))
+    core = {
+        "format": 2, "city": name, "lat": city["lat"], "lon": city["lon"],
+        "modes": sorted({l["mode"] for l in kept}), "lines": kept, "exits": exits, "box": list(b),
+        "water": sea_polygons(found.coasts, b) + [body for body in found.water if touches(body[0])],
+        "shores": [], "airports": [a for a in found.airports if touches(a[1])],
+        "terminals": [t for t in found.terminals if touches(t)], "runways": found.runways,
+        "sections": [list(t) for t in found.tunnels if any(inside(p, b) for p in t[1])],
+        "landmarks": pick_landmarks(found.marks, kept, base.get("landmarks", [])),
+        "buildings": base.get("buildings", []), "tiles": sorted(far), "near": sorted(near)}
+    return core, far, near
 
 
-def write_pack(path, core, tiles):
+def write_pack(path, core, far, near):
     part = path + ".part"
-    with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as pack:
-        pack.writestr("core.json", json.dumps(core, separators=(",", ":"), ensure_ascii=False))
-        for key, tile in tiles.items():
-            pack.writestr("tiles/%s.json" % key, json.dumps(tile, separators=(",", ":")))
+    compact = lambda value: json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+    with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as pack:
+        pack.writestr("core.json", compact(core))
+        for folder, tiles in (("tiles", far), ("near", near)):
+            for key, value in tiles.items():
+                pack.writestr("%s/%s.json" % (folder, key), compact(value))
     os.replace(part, path)
 
 
 # ------------------------------------------------------------ the whole run
 
-def file_name(city):
-    """Release downloads dislike accents and odd characters."""
-    plain = re.sub(r"[^a-z0-9]+", "_", slug(city["name"]).encode("ascii", "ignore").decode())
-    return plain.strip("_") + ".zip"
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--cities", nargs="*", default=[], help="city names, as in data/cities.json")
+    parser.add_argument("--cities", nargs="*", default=[])
     parser.add_argument("--all", action="store_true")
+    parser.add_argument("--existing", action="store_true", help="rebuild what is already published")
     parser.add_argument("--out", default=os.path.join(ROOT, "packs"))
-    parser.add_argument("--max-age", type=int, default=25, help="with --all, skip packs newer than this")
     parser.add_argument("--minutes", type=int, default=0, help="stop starting new cities after this long")
-    parser.add_argument("--server", action="append", help="use this Overpass server")
+    parser.add_argument("--source", help="use this .osm / .pbf file instead of downloading")
     args = parser.parse_args(argv)
 
     with open(os.path.join(ROOT, "data", "cities.json"), encoding="utf-8") as f:
         catalogue = json.load(f)
     by_name = {slug(c["name"]): c for c in catalogue}
-    if args.all:
-        wanted = catalogue
-    else:
-        unknown = [n for n in args.cities if slug(n) not in by_name]
-        if unknown or not args.cities:
-            parser.error("unknown or missing city: %s" % ", ".join(unknown or ["use --cities or --all"]))
-        wanted = [by_name[slug(n)] for n in args.cities]
-
     os.makedirs(args.out, exist_ok=True)
     index_path = os.path.join(args.out, "index.json")
     index = {}
@@ -445,38 +662,58 @@ def main(argv=None):
         with open(index_path, encoding="utf-8") as f:
             index = {c["name"]: c for c in json.load(f)["cities"]}
 
+    if args.all:
+        wanted = sorted(catalogue, key=lambda c: index.get(c["name"], {}).get("built", ""))
+    else:
+        names = args.cities + (list(index) if args.existing else [])
+        unknown = [n for n in names if slug(n) not in by_name]
+        if unknown or not names:
+            parser.error("unknown or missing city: %s" % ", ".join(unknown or ["use --cities or --all"]))
+        wanted = [by_name[slug(n)] for n in dict.fromkeys(names)]
+
+    work = os.path.join(args.out, "work")
+    os.makedirs(work, exist_ok=True)
+    geofabrik = None
+    if not args.source:
+        with open(download(INDEX_URL, os.path.join(work, "index-v1.json")), encoding="utf-8") as f:
+            geofabrik = json.load(f)
+
     started, done, failed = time.time(), [], []
-    # Never-built cities first, then the oldest, so repeat runs finish the list.
-    wanted = sorted(wanted, key=lambda c: index.get(c["name"], {}).get("built", ""))
     for number, city in enumerate(wanted):
         name = city["name"]
-        old = index.get(name)
-        if args.all and old:
-            age = datetime.date.today() - datetime.date.fromisoformat(old["built"])
-            if age.days < args.max_age:
-                continue
         if args.minutes and time.time() - started > args.minutes * 60:
             print("Out of time; run again to carry on.")
             break
         print("[%d/%d] %s" % (number + 1, len(wanted), name), flush=True)
         try:
-            core, tiles = build_city(city, args.server or SERVERS)
+            source = args.source
+            if not source:
+                url = extract_for(city, geofabrik)
+                source = os.path.join(work, re.sub(r"[^a-z0-9.]+", "_", url.split("//")[1]))
+                if not os.path.exists(source):
+                    for old in os.listdir(work):  # keep the disk from filling
+                        if old.endswith(".pbf"):
+                            os.remove(os.path.join(work, old))
+                    download(url, source)
+            core, far, near = build_city(city, source, work)
             path = os.path.join(args.out, file_name(city))
-            write_pack(path, core, tiles)
+            write_pack(path, core, far, near)
         except Exception as error:  # one bad city must not end the run
-            print("   FAILED: %s" % error)
+            print("::warning::%s failed: %s" % (name, error))
             failed.append(name)
             continue
         entry = {k: city.get(k, "") for k in ("name", "country", "lat", "lon", "money", "tz")}
-        entry.update(file=os.path.basename(path), size=os.path.getsize(path),
-                     built=datetime.date.today().isoformat(), modes=core["modes"])
+        entry.update(file=os.path.basename(path), size=os.path.getsize(path), modes=core["modes"],
+                     built=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M"))
         index[name] = entry
         done.append(name)
         with open(index_path, "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "cities": sorted(index.values(), key=lambda c: c["name"])},
+            json.dump({"version": 2, "cities": sorted(index.values(), key=lambda c: c["name"])},
                       f, ensure_ascii=False)
-        print("   done: %d KB, %d lines, %d tiles" % (entry["size"] // 1024, len(core["lines"]), len(tiles)))
+        print("   done: %.1f MB, %d lines, %d + %d tiles"
+              % (entry["size"] / 1048576, len(core["lines"]), len(far), len(near)), flush=True)
 
+    shutil.rmtree(work, ignore_errors=True)
     print("\nBuilt %d, failed %d.%s" % (len(done), len(failed),
                                         " Failed: " + ", ".join(failed) if failed else ""))
     return 0 if done or not failed else 1
