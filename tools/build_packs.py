@@ -16,6 +16,8 @@ import osmium
 from shapely.geometry import LineString, Point, Polygon, box as rectangle, shape
 from shapely.ops import polygonize, unary_union
 
+from relief import relief
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TILE, NEAR = 0.05, 0.02          # degrees; must match scripts/tiles.gd
 INDEX_URL = "https://download.geofabrik.de/index-v1.json"
@@ -660,11 +662,13 @@ def build_city(city, source, work):
     return core, far, near
 
 
-def write_pack(path, core, far, near):
+def write_pack(path, core, far, near, hills=None):
     part = path + ".part"
     compact = lambda value: json.dumps(value, separators=(",", ":"), ensure_ascii=False)
     with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as pack:
         pack.writestr("core.json", compact(core))
+        if hills:
+            pack.writestr("relief.png", hills)
         for folder, tiles in (("tiles", far), ("near", near)):
             for key, value in tiles.items():
                 pack.writestr("%s/%s.json" % (folder, key), compact(value))
@@ -673,6 +677,18 @@ def write_pack(path, core, far, near):
 
 # ------------------------------------------------------------ the whole run
 
+def shard_of(wanted, part, parts):
+    """One machine's share. A country's cities stay together, so its map is
+    downloaded once; the biggest countries are dealt out first to even things up."""
+    countries = {}
+    for city in wanted:
+        countries.setdefault(city["country"], []).append(city)
+    loads = [[] for _ in range(parts)]
+    for name in sorted(countries, key=lambda n: (-len(countries[n]), n)):
+        min(loads, key=len).extend(countries[name])
+    return loads[part]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--cities", nargs="*", default=[])
@@ -680,6 +696,7 @@ def main(argv=None):
     parser.add_argument("--existing", action="store_true", help="rebuild what is already published")
     parser.add_argument("--out", default=os.path.join(ROOT, "packs"))
     parser.add_argument("--minutes", type=int, default=0, help="stop starting new cities after this long")
+    parser.add_argument("--shard", help="K/N: build only the Kth of N shares (from 0)")
     parser.add_argument("--source", help="use this .osm / .pbf file instead of downloading")
     args = parser.parse_args(argv)
 
@@ -701,6 +718,10 @@ def main(argv=None):
         if unknown or not names:
             parser.error("unknown or missing city: %s" % ", ".join(unknown or ["use --cities or --all"]))
         wanted = [by_name[slug(n)] for n in dict.fromkeys(names)]
+
+    if args.shard:
+        part, parts = map(int, args.shard.split("/"))
+        wanted = shard_of(wanted, part, parts)
 
     work = os.path.join(args.out, "work")
     os.makedirs(work, exist_ok=True)
@@ -728,10 +749,19 @@ def main(argv=None):
                     download(url, source)
             core, far, near = build_city(city, source, work)
             path = os.path.join(args.out, file_name(city))
-            write_pack(path, core, far, near)
+            hills = None
+            if not args.source:  # a test file has no real ground under it
+                try:
+                    hills = relief(core["box"])
+                except Exception as error:  # a map without hills beats no map
+                    print("::warning::%s has no hills: %s" % (name, error))
+            core["relief"] = hills is not None
+            write_pack(path, core, far, near, hills)
         except Exception as error:  # one bad city must not end the run
             print("::warning::%s failed: %s" % (name, error))
             failed.append(name)
+            with open(os.path.join(args.out, "failed.txt"), "a", encoding="utf-8") as f:
+                f.write("%s: %s\n" % (name, str(error)[:200]))
             continue
         entry = {k: city.get(k, "") for k in ("name", "country", "lat", "lon", "money", "tz")}
         entry.update(file=os.path.basename(path), size=os.path.getsize(path), modes=core["modes"],

@@ -20,6 +20,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -29,7 +33,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq osmium-tool
-          python3 -m pip install -q --break-system-packages osmium shapely
+          pip install -q osmium shapely numpy pillow
 
       - name: Fetch the current list of packs
         run: |
@@ -45,19 +49,48 @@ jobs:
           if [ -z "$WANTED" ]; then
             if [ "$EVENT" = "schedule" ]; then WANTED=existing; else WANTED=$(cat packs.request); fi
           fi
+          SHARE="--shard ${{ matrix.shard }}/8 --minutes 300"
           if [ "$WANTED" = "all" ]; then
-            python3 -u tools/build_packs.py --all --minutes 300
+            python3 -u tools/build_packs.py --all $SHARE
           elif [ "$WANTED" = "existing" ]; then
-            python3 -u tools/build_packs.py --existing --minutes 300
+            python3 -u tools/build_packs.py --existing $SHARE
           else
-            echo "$WANTED" | xargs python3 -u tools/build_packs.py --cities
+            echo "$WANTED" | xargs python3 -u tools/build_packs.py $SHARE --cities
           fi
 
-      - name: Publish
+      # Each machine uploads its own cities as soon as it is done.
+      - name: Publish the packs
         if: always()
         run: |
-          [ -f packs/index.json ] || exit 0
+          ls packs/*.zip >/dev/null 2>&1 || exit 0
           gh release view packs >/dev/null 2>&1 || gh release create packs --title "City packs" \
-            --notes "Map data (c) OpenStreetMap contributors, available under the ODbL."
-          if ls packs/*.zip >/dev/null 2>&1; then gh release upload packs packs/*.zip --clobber; fi
-          gh release upload packs packs/index.json --clobber
+            --notes "Map data (c) OpenStreetMap contributors, available under the ODbL." || true
+          gh release upload packs packs/*.zip --clobber
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: list-${{ matrix.shard }}
+          path: |
+            packs/index.json
+            packs/failed.txt
+          if-no-files-found: ignore
+
+  list:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: lists
+      - name: Publish one list of every pack
+        run: |
+          ls lists/*/index.json >/dev/null 2>&1 || exit 0
+          python3 tools/merge_index.py index.json lists/*/index.json
+          cat lists/*/failed.txt > report.txt 2>/dev/null || true
+          [ -s report.txt ] || echo "Nothing failed." > report.txt
+          gh release upload packs index.json report.txt --clobber

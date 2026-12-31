@@ -13,7 +13,7 @@
   "lat": 9.0353,
   "lon": 38.6981,
   "tz": "",
-  "money": "$"
+  "money": "ETB "
  },
  {
   "name": "Ahmedabad",
@@ -29,7 +29,7 @@
   "lat": 36.765,
   "lon": 3.0486,
   "tz": "",
-  "money": "$"
+  "money": "DA "
  },
  {
   "name": "Almaty",
@@ -37,7 +37,7 @@
   "lat": 43.3269,
   "lon": 76.9131,
   "tz": "",
-  "money": "$"
+  "money": "₸"
  },
  {
   "name": "Amsterdam",
@@ -53,7 +53,7 @@
   "lat": 39.9292,
   "lon": 32.8624,
   "tz": "",
-  "money": "$"
+  "money": "₺"
  },
  {
   "name": "Athens",
@@ -77,7 +77,7 @@
   "lat": 40.3972,
   "lon": 49.8603,
   "tz": "",
-  "money": "$"
+  "money": "AZN "
  },
  {
   "name": "Baltimore",
@@ -93,7 +93,7 @@
   "lat": 13.7519,
   "lon": 100.5147,
   "tz": "",
-  "money": "$"
+  "money": "THB "
  },
  {
   "name": "Barcelona",
@@ -109,7 +109,7 @@
   "lat": 39.9308,
   "lon": 116.3863,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Belo Horizonte",
@@ -117,7 +117,7 @@
   "lat": -19.9131,
   "lon": -43.9169,
   "tz": "",
-  "money": "$"
+  "money": "R$"
  },
  {
   "name": "Bengaluru",
@@ -149,7 +149,7 @@
   "lat": -15.7814,
   "lon": -47.918,
   "tz": "",
-  "money": "$"
+  "money": "R$"
  },
  {
   "name": "Brussels",
@@ -165,7 +165,7 @@
   "lat": 44.4353,
   "lon": 26.098,
   "tz": "",
-  "money": "$"
+  "money": "lei "
  },
  {
   "name": "Budapest",
@@ -173,7 +173,7 @@
   "lat": 47.502,
   "lon": 19.0814,
   "tz": "",
-  "money": "$"
+  "money": "Ft "
  },
  {
   "name": "Buenos Aires",
@@ -181,7 +181,7 @@
   "lat": -34.6006,
   "lon": -58.3995,
   "tz": "",
-  "money": "$"
+  "money": "AR$"
  },
  {
   "name": "Busan",
@@ -189,7 +189,7 @@
   "lat": 35.097,
   "lon": 129.0081,
   "tz": "",
-  "money": "$"
+  "money": "₩"
  },
  {
   "name": "Cairo",
@@ -197,7 +197,7 @@
   "lat": 30.0519,
   "lon": 31.248,
   "tz": "",
-  "money": "$"
+  "money": "E£"
  },
  {
   "name": "Caracas",
@@ -205,7 +205,7 @@
   "lat": 10.5029,
   "lon": -66.919,
   "tz": "",
-  "money": "$"
+  "money": "Bs "
  },
  {
   "name": "Casablanca",
@@ -213,7 +213,7 @@
   "lat": 33.6019,
   "lon": -7.6183,
   "tz": "",
-  "money": "$"
+  "money": "MAD "
  },
  {
   "name": "Chengdu",
@@ -221,7 +221,7 @@
   "lat": 30.6719,
   "lon": 104.0681,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Chennai",
@@ -245,7 +245,7 @@
   "lat": 29.5669,
   "lon": 106.593,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Copenhagen",
@@ -253,7 +253,7 @@
   "lat": 55.6805,
   "lon": 12.5615,
   "tz": "",
-  "money": "$"
+  "money": "DKK "
  },
  {
   "name": "Daegu",
@@ -261,7 +261,7 @@
   "lat": 35.8687,
   "lon": 128.605,
   "tz": "",
-  "money": "$"
+  "money": "₩"
  },
  {
   "name": "Dakar",
@@ -280,7 +280,7 @@
   "lat": -6.7981,
   "lon": 39.2664,
   "tz": "",
-  "money": "$",
+  "money": "TSh ",
   "modes": [
    "train"
   ]
@@ -299,7 +299,7 @@
   "lat": 23.725,
   "lon": 90.4066,
   "tz": "",
-  "money": "$"
+  "money": "BDT "
  },
  {
   "name": "Doha",
@@ -307,7 +307,7 @@
   "lat": 25.2866,
   "lon": 51.533,
   "tz": "",
-  "money": "$"
+  "money": "QR "
  },
  {
   "name": "Dubai",
@@ -315,7 +315,7 @@
   "lat": 25.2319,
   "lon": 55.278,
   "tz": "",
-  "money": "$"
+  "money": "AED "
  },
  {
   "name": "Fukuoka",
@@ -339,7 +339,7 @@
   "lat": 20.672,
   "lon": -103.332,
   "tz": "",
-  "money": "$"
+  "money": "MX$"
  },
  {
   "name": "Guangzhou",
@@ -347,7 +347,7 @@
   "lat": 23.1469,
   "lon": 113.3231,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Hamburg",
@@ -363,7 +363,7 @@
   "lat": 30.2519,
   "lon": 120.1681,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Hanoi",
@@ -371,7 +371,7 @@
   "lat": 21.0353,
   "lon": 105.8481,
   "tz": "",
-  "money": "$"
+  "money": "₫"
  },
  {
   "name": "Helsinki",
@@ -387,7 +387,7 @@
   "lat": 10.782,
   "lon": 106.6931,
   "tz": "",
-  "money": "$"
+  "money": "₫"
  },
  {
   "name": "Hong Kong",
@@ -395,7 +395,7 @@
   "lat": 22.3069,
   "lon": 114.1831,
   "tz": "",
-  "money": "$"
+  "money": "HK$"
  },
  {
   "name": "Hyderabad",
@@ -411,7 +411,7 @@
   "lat": 41.1069,
   "lon": 29.0081,
   "tz": "",
-  "money": "$"
+  "money": "₺"
  },
  {
   "name": "Izmir",
@@ -419,7 +419,7 @@
   "lat": 38.4381,
   "lon": 27.1498,
   "tz": "",
-  "money": "$"
+  "money": "₺"
  },
  {
   "name": "Jakarta",
@@ -427,7 +427,7 @@
   "lat": -6.1725,
   "lon": 106.8275,
   "tz": "",
-  "money": "$"
+  "money": "Rp "
  },
  {
   "name": "Johannesburg",
@@ -435,7 +435,7 @@
   "lat": -26.1681,
   "lon": 28.0281,
   "tz": "",
-  "money": "$"
+  "money": "R "
  },
  {
   "name": "Kaohsiung",
@@ -443,7 +443,7 @@
   "lat": 22.6333,
   "lon": 120.2666,
   "tz": "",
-  "money": "$"
+  "money": "NT$"
  },
  {
   "name": "Kharkiv",
@@ -451,7 +451,7 @@
   "lat": 50.0019,
   "lon": 36.2481,
   "tz": "",
-  "money": "$"
+  "money": "₴"
  },
  {
   "name": "Kiev",
@@ -459,7 +459,7 @@
   "lat": 50.4353,
   "lon": 30.5147,
   "tz": "",
-  "money": "$"
+  "money": "₴"
  },
  {
   "name": "Kolkata",
@@ -475,7 +475,7 @@
   "lat": 3.1686,
   "lon": 101.698,
   "tz": "",
-  "money": "$"
+  "money": "RM "
  },
  {
   "name": "Kyoto",
@@ -499,7 +499,7 @@
   "lat": 31.5619,
   "lon": 74.3481,
   "tz": "",
-  "money": "$"
+  "money": "PKR "
  },
  {
   "name": "Lima",
@@ -507,7 +507,7 @@
   "lat": -12.0461,
   "lon": -77.052,
   "tz": "",
-  "money": "$"
+  "money": "S/ "
  },
  {
   "name": "Lisbon",
@@ -555,7 +555,7 @@
   "lat": 14.6061,
   "lon": 120.9803,
   "tz": "",
-  "money": "$"
+  "money": "₱"
  },
  {
   "name": "Marseille",
@@ -571,7 +571,7 @@
   "lat": 36.272,
   "lon": 59.5681,
   "tz": "",
-  "money": "$"
+  "money": "IRR "
  },
  {
   "name": "Mecca",
@@ -579,7 +579,7 @@
   "lat": 21.432,
   "lon": 39.8181,
   "tz": "",
-  "money": "$"
+  "money": "SAR "
  },
  {
   "name": "Medellín",
@@ -587,7 +587,7 @@
   "lat": 6.2769,
   "lon": -75.577,
   "tz": "",
-  "money": "$"
+  "money": "COL$"
  },
  {
   "name": "Mexico City",
@@ -595,7 +595,7 @@
   "lat": 19.4444,
   "lon": -99.1329,
   "tz": "",
-  "money": "$"
+  "money": "MX$"
  },
  {
   "name": "Miami",
@@ -619,7 +619,7 @@
   "lat": 53.9019,
   "lon": 27.5647,
   "tz": "",
-  "money": "$"
+  "money": "Br "
  },
  {
   "name": "Monterrey",
@@ -627,7 +627,7 @@
   "lat": 25.6719,
   "lon": -100.3319,
   "tz": "",
-  "money": "$"
+  "money": "MX$"
  },
  {
   "name": "Montréal",
@@ -635,7 +635,7 @@
   "lat": 45.5019,
   "lon": -73.5852,
   "tz": "",
-  "money": "$"
+  "money": "C$"
  },
  {
   "name": "Moscow",
@@ -643,7 +643,7 @@
   "lat": 55.7541,
   "lon": 37.6136,
   "tz": "",
-  "money": "$"
+  "money": "₽"
  },
  {
   "name": "Mumbai",
@@ -675,7 +675,7 @@
   "lat": 32.052,
   "lon": 118.778,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Naples",
@@ -715,7 +715,7 @@
   "lat": 59.9186,
   "lon": 10.748,
   "tz": "",
-  "money": "$"
+  "money": "NOK "
  },
  {
   "name": "Panama City",
@@ -755,7 +755,7 @@
   "lat": 50.0853,
   "lon": 14.464,
   "tz": "",
-  "money": "$"
+  "money": "Kč "
  },
  {
   "name": "Pune",
@@ -771,7 +771,7 @@
   "lat": 39.0214,
   "lon": 125.7527,
   "tz": "",
-  "money": "$"
+  "money": "KPW "
  },
  {
   "name": "Quito",
@@ -787,7 +787,7 @@
   "lat": -8.0737,
   "lon": -34.9176,
   "tz": "",
-  "money": "$"
+  "money": "R$"
  },
  {
   "name": "Rio de Janeiro",
@@ -795,7 +795,7 @@
   "lat": -22.9231,
   "lon": -43.227,
   "tz": "",
-  "money": "$"
+  "money": "R$"
  },
  {
   "name": "Riyadh",
@@ -803,7 +803,7 @@
   "lat": 24.6428,
   "lon": 46.7708,
   "tz": "",
-  "money": "$"
+  "money": "SAR "
  },
  {
   "name": "Rome",
@@ -843,7 +843,7 @@
   "lat": -33.4481,
   "lon": -70.669,
   "tz": "",
-  "money": "$"
+  "money": "CL$"
  },
  {
   "name": "Santo Domingo",
@@ -851,7 +851,7 @@
   "lat": 18.472,
   "lon": -69.902,
   "tz": "",
-  "money": "$"
+  "money": "RD$"
  },
  {
   "name": "Sapporo",
@@ -867,7 +867,7 @@
   "lat": 37.5683,
   "lon": 126.9978,
   "tz": "",
-  "money": "$"
+  "money": "₩"
  },
  {
   "name": "Shanghai",
@@ -875,7 +875,7 @@
   "lat": 31.2184,
   "lon": 121.4346,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Shenzhen",
@@ -883,7 +883,7 @@
   "lat": 22.5543,
   "lon": 114.1202,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Singapore",
@@ -891,7 +891,7 @@
   "lat": 1.295,
   "lon": 103.8539,
   "tz": "",
-  "money": "$"
+  "money": "S$"
  },
  {
   "name": "Sofia",
@@ -899,7 +899,7 @@
   "lat": 42.6853,
   "lon": 23.3147,
   "tz": "",
-  "money": "$"
+  "money": "€"
  },
  {
   "name": "St. Petersburg",
@@ -907,7 +907,7 @@
   "lat": 59.941,
   "lon": 30.3141,
   "tz": "",
-  "money": "$"
+  "money": "₽"
  },
  {
   "name": "Stockholm",
@@ -915,7 +915,7 @@
   "lat": 59.3527,
   "lon": 18.0954,
   "tz": "",
-  "money": "$"
+  "money": "SEK "
  },
  {
   "name": "Sydney",
@@ -923,7 +923,7 @@
   "lat": -33.9181,
   "lon": 151.1832,
   "tz": "",
-  "money": "$"
+  "money": "A$"
  },
  {
   "name": "São Paulo",
@@ -931,7 +931,7 @@
   "lat": -23.5567,
   "lon": -46.627,
   "tz": "",
-  "money": "$"
+  "money": "R$"
  },
  {
   "name": "Taipei",
@@ -939,7 +939,7 @@
   "lat": 25.0358,
   "lon": 121.5683,
   "tz": "",
-  "money": "$"
+  "money": "NT$"
  },
  {
   "name": "Tashkent",
@@ -947,7 +947,7 @@
   "lat": 41.3136,
   "lon": 69.293,
   "tz": "",
-  "money": "$"
+  "money": "UZS "
  },
  {
   "name": "Tbilisi",
@@ -955,7 +955,7 @@
   "lat": 41.727,
   "lon": 44.7888,
   "tz": "",
-  "money": "$"
+  "money": "GEL "
  },
  {
   "name": "Tehran",
@@ -963,7 +963,7 @@
   "lat": 35.6739,
   "lon": 51.4224,
   "tz": "",
-  "money": "$"
+  "money": "IRR "
  },
  {
   "name": "Tel Aviv",
@@ -971,7 +971,7 @@
   "lat": 32.0819,
   "lon": 34.7681,
   "tz": "",
-  "money": "$"
+  "money": "₪"
  },
  {
   "name": "Tianjin",
@@ -979,7 +979,7 @@
   "lat": 39.132,
   "lon": 117.1981,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Tokyo",
@@ -995,7 +995,7 @@
   "lat": 43.7019,
   "lon": -79.422,
   "tz": "",
-  "money": "$"
+  "money": "C$"
  },
  {
   "name": "Tunis",
@@ -1003,7 +1003,7 @@
   "lat": 36.8028,
   "lon": 10.1797,
   "tz": "",
-  "money": "$"
+  "money": "DT "
  },
  {
   "name": "Turin",
@@ -1027,7 +1027,7 @@
   "lat": 49.2754,
   "lon": -123.1236,
   "tz": "",
-  "money": "$"
+  "money": "C$"
  },
  {
   "name": "Vienna",
@@ -1043,7 +1043,7 @@
   "lat": 52.2519,
   "lon": 20.9981,
   "tz": "",
-  "money": "$"
+  "money": "zł "
  },
  {
   "name": "Washington",
@@ -1059,7 +1059,7 @@
   "lat": 30.582,
   "lon": 114.2681,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Xian",
@@ -1067,7 +1067,7 @@
   "lat": 34.277,
   "lon": 108.8931,
   "tz": "",
-  "money": "¥"
+  "money": "CN¥"
  },
  {
   "name": "Yerevan",
@@ -1075,7 +1075,7 @@
   "lat": 40.1831,
   "lon": 44.5116,
   "tz": "",
-  "money": "$"
+  "money": "AMD "
  },
  {
   "name": "Yokohama",
