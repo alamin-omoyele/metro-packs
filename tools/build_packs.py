@@ -65,20 +65,24 @@ def ring_of(coords, tolerance=0.00005):
 
 # ------------------------------------------------------------ getting the data
 
+# The map server is sometimes unreachable for a few minutes, so wait it out.
+DOWNLOAD_TRIES = 8
+
+
 def download(url, path):
     print("   downloading %s" % url, flush=True)
     request = urllib.request.Request(url, headers={"User-Agent": "MetroWorldPacks/2.0"})
-    for attempt in range(4):
+    for attempt in range(DOWNLOAD_TRIES):
         try:
             with urllib.request.urlopen(request, timeout=600) as reply, open(path + ".part", "wb") as out:
                 shutil.copyfileobj(reply, out, 1 << 20)
             os.replace(path + ".part", path)
             return path
         except OSError as error:
-            if attempt == 3:
+            if attempt == DOWNLOAD_TRIES - 1:
                 raise
             print("      retrying (%s)" % error, flush=True)
-            time.sleep(20 * (attempt + 1))
+            time.sleep(min(30 * (attempt + 1), 120))
 
 
 def extract_for(city, index):
