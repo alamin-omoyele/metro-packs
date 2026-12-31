@@ -336,13 +336,15 @@ def sea_polygons(coasts, b):
     return out
 
 
-def gridded(body, step=0.02):
+def gridded(body, box=None, step=0.02):
     """Cuts one stretch of water into small, simple pieces. A coast with thousands
     of points is slow to draw and test against, and the game cannot fill it if
     it crosses itself anywhere."""
     shape = Polygon(body[0], body[1:])
     if not shape.is_valid:
         shape = shape.buffer(0)
+    if box:  # a long river or a big lake can run far beyond the map
+        shape = shape.intersection(rectangle(box[1], box[0], box[3], box[2]))
     if shape.is_empty:
         return []
     west, south, east, north = shape.bounds
@@ -649,7 +651,7 @@ def build_city(city, source, work):
         "format": 2, "city": name, "lat": city["lat"], "lon": city["lon"],
         "modes": sorted({l["mode"] for l in kept}), "lines": kept, "exits": exits, "box": list(b),
         "water": [piece for body in sea_polygons(found.coasts, b)
-                  + [body for body in found.water if touches(body[0])] for piece in gridded(body)],
+                  + [body for body in found.water if touches(body[0])] for piece in gridded(body, b)],
         "shores": [], "airports": [a for a in found.airports if touches(a[1])],
         "terminals": [t for t in found.terminals if touches(t)], "runways": found.runways,
         "sections": [list(t) for t in found.tunnels if any(inside(p, b) for p in t[1])],
