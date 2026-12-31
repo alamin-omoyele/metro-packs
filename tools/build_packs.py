@@ -10,7 +10,7 @@ A pack is a zip the game downloads ready-made:
 Needs: pip install osmium shapely, and the osmium-tool program for large extracts.
 Map data (c) OpenStreetMap contributors, ODbL.
 """
-import argparse, datetime, json, math, os, re, shutil, subprocess, sys, time, urllib.request, zipfile
+import argparse, datetime, json, math, os, re, shutil, subprocess, sys, time, unicodedata, urllib.request, zipfile
 
 import osmium
 from shapely.geometry import LineString, Point, Polygon, box as rectangle, shape
@@ -165,13 +165,31 @@ def build_lines(routes, stops_at, ways):
     return tidy_lines(found)
 
 
+def latin(text):
+    return all(unicodedata.name(c, "").startswith("LATIN") for c in text if c.isalpha())
+
+
+def line_label(tags, mode):
+    """A short name for a line, readable in English wherever the map allows."""
+    name = tags.get("name:en") or tags.get("name", "")
+    name = re.split("[:\uff1a]|\\s*(?:\u2192|->|=>|\u21d2|\u2194)", name)[0].strip()
+    ref = str(tags.get("ref", "")).strip()
+    if name and latin(name):
+        return name
+    if ref and latin(ref):
+        if "line" in ref.lower():
+            return ref
+        return "%s %s" % ({"tram": "Tram", "train": "Train"}.get(mode, "Line"), ref)
+    return name or ref or "Line"
+
+
 def tidy_lines(found):
     """One entry per real line: drops the return direction and short variants."""
     found.sort(key=lambda r: -len(r[1]))
     result, by_key, by_mode = [], {}, {}
     for tags, stops, pieces in found:
         mode = MODES[tags.get("route", "subway")]
-        key = tags.get("name", "").split(":")[0].strip() or str(tags.get("ref", "Line"))
+        key = line_label(tags, mode)
         names = {s[0] for s in stops}
         everywhere = by_mode.setdefault(mode, set())
         fresh = len(names - everywhere)
