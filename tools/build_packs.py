@@ -165,46 +165,74 @@ def build_lines(routes, stops_at, ways):
     return tidy_lines(found)
 
 
+ARROW = "(?:\u2192|\u2194|\u21d2|\u21c4|\u27f6|<=>|<->|->|=>)"
+
+
 def latin(text):
     return all(unicodedata.name(c, "").startswith("LATIN") for c in text if c.isalpha())
 
 
+def short_name(ref, mode):
+    """A label made from the line's number or letter alone."""
+    if "line" in ref.lower() or (mode == "metro" and re.match(r"[^\W\d_]{1,2}\d", ref)):
+        return ref
+    return "%s %s" % ({"tram": "Tram", "train": "Train"}.get(mode, "Line"), ref)
+
+
 def line_label(tags, mode):
     """A short name for a line, readable in English wherever the map allows."""
-    name = tags.get("name:en") or tags.get("name", "")
-    name = re.split("[:\uff1a]|\\s*(?:\u2192|->|=>|\u21d2|\u2194)", name)[0].strip()
     ref = str(tags.get("ref", "")).strip()
+    name = tags.get("name:en") or tags.get("name", "")
+    name = re.sub(r"\([^()]*%s[^()]*\)" % ARROW, "", name)  # "Line 2 (A -> B)"
+    name = re.split("[:\uff1a]", name)[0].strip()
+    if name and not latin(name):  # "\u8f15\u9435610\u7dab Light Rail 610": keep the Latin words
+        words = " ".join(w for w in name.split() if latin(w))
+        name = words if sum(c.isalpha() for c in words) >= 4 else name
+    if re.search(ARROW, name):  # only the two ends are named
+        if ref and latin(ref):
+            return short_name(ref, mode)
+        name = " - ".join(sorted(p.strip() for p in re.split(ARROW, name) if p.strip()))
     if name and latin(name):
         return name
     if ref and latin(ref):
-        if "line" in ref.lower():
-            return ref
-        return "%s %s" % ({"tram": "Tram", "train": "Train"}.get(mode, "Line"), ref)
+        return short_name(ref, mode)
     return name or ref or "Line"
 
 
 def tidy_lines(found):
     """One entry per real line: drops the return direction and short variants."""
     found.sort(key=lambda r: -len(r[1]))
-    result, by_key, by_mode = [], {}, {}
+    result, kept, everywhere = [], [], {}
     for tags, stops, pieces in found:
         mode = MODES[tags.get("route", "subway")]
-        key = line_label(tags, mode)
+        label = line_label(tags, mode)
+        ref = str(tags.get("ref", "")).strip()
         names = {s[0] for s in stops}
-        everywhere = by_mode.setdefault(mode, set())
-        fresh = len(names - everywhere)
-        same = by_key.get(key)
+        ridden = everywhere.setdefault(mode, set())
+        same = []
+        for line in kept:
+            if line["mode"] != mode:
+                continue
+            both = len(names & line["names"])
+            if ref and line["ref"]:
+                if ref == line["ref"] and both:
+                    same.append(line)
+            elif line["label"] == label or both >= 0.9 * len(names | line["names"]):
+                same.append(line)
         if mode == "train":
             # Timetables map dozens of services over the same rails.
-            if fresh < max(2, 0.3 * len(names)):
+            if len(names - ridden) < max(2, 0.3 * len(names)):
                 continue
-        elif same is not None and len(names - same) < max(3, 0.2 * len(names)):
+        elif same and len(names.difference(*[l["names"] for l in same])) < max(3, 0.2 * len(names)):
+            for line in same:
+                line["names"] |= names
             continue
-        everywhere |= names
-        label = key if same is None else "%s (to %s)" % (key, stops[-1][0])
-        by_key.setdefault(key, set()).update(names)
-        colour = tags.get("colour", PALETTE[(len(by_key) - 1) % len(PALETTE)])
-        result.append({"name": label, "mode": mode, "color": colour,
+        ridden |= names
+        taken = {l["label"] for l in kept}
+        shown = label if label not in taken else "%s (to %s)" % (label, stops[-1][0])
+        colour = tags.get("colour", PALETTE[len(taken) % len(PALETTE)])
+        kept.append({"mode": mode, "ref": ref, "label": label, "names": set(names)})
+        result.append({"name": shown, "mode": mode, "color": colour,
                        "track": rounded(chain(pieces)), "stations": stops})
     return result
 
@@ -392,8 +420,16 @@ def gridded(body, box=None, step=0.02):
 
 # ------------------------------------------------------------ reading the map
 
+LATIN_NAMES = tuple("name:%s" % k for k in (
+    "ja_rm", "ja-Latn", "ko-Latn", "ko_rm", "zh_pinyin", "zh-Latn", "ru-Latn", "uk-Latn", "be-Latn",
+    "ar-Latn", "fa-Latn", "el-Latn"))
+
+
 def title_of(tags):
-    return tags.get("name:en") or tags.get("name") or ""
+    english = tags.get("name:en") or tags.get("int_name") or tags.get("name:latin")
+    if not english:  # e.g. name:ru-Latn, name:ja_rm
+        english = next((tags.get(k) for k in LATIN_NAMES if tags.get(k)), None)
+    return english or tags.get("name") or ""
 
 
 def landmark_kind(tags):
