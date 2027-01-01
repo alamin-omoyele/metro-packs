@@ -85,29 +85,52 @@ def download(url, path):
             time.sleep(min(30 * (attempt + 1), 120))
 
 
-def extract_for(city, index):
-    """The smallest Geofabrik extract whose outline holds the city."""
-    here = Point(city["lon"], city["lat"])
-    best = None
-    for feature in index["features"]:
-        url = feature["properties"].get("urls", {}).get("pbf")
-        if url and feature.get("geometry"):
-            outline = shape(feature["geometry"])
-            if outline.contains(here) and (best is None or outline.area < best[0]):
-                best = (outline.area, url)
-    if best is None:
-        raise RuntimeError("no map extract covers this city")
-    return best[1]
+# Places around the middle of a city, used to find neighbouring map extracts.
+AROUND = [(dx, dy) for dx in (0.0, -0.3, 0.3, -0.65, 0.65) for dy in (0.0, -0.18, 0.18, -0.38, 0.38)]
 
 
-def cut(source, city, work):
+def extracts_for(city, index):
+    """The Geofabrik extracts needed to cover a city, its own first.
+
+    A city near a border needs its neighbour's too (New York without New
+    Jersey shows New Jersey as sea). Only extracts that aren't split further
+    are added as neighbours, so a point out at sea never drags in a continent."""
+    features = [f for f in index["features"]
+                if f["properties"].get("urls", {}).get("pbf") and f.get("geometry")]
+    split_further = {f["properties"].get("parent") for f in features}
+    outlines = [(shape(f["geometry"]), f["properties"]) for f in features]
+    outlines.sort(key=lambda o: o[0].area)
+    chosen = []  # (outline, url)
+    for dx, dy in AROUND:
+        here = Point(city["lon"] + dx, city["lat"] + dy)
+        middle = dx == 0 and dy == 0
+        if any(outline.contains(here) for outline, _ in chosen):
+            continue
+        for outline, properties in outlines:
+            if outline.contains(here):
+                if middle or properties.get("id") not in split_further:
+                    chosen.append((outline, properties["urls"]["pbf"]))
+                break
+        if middle and not chosen:
+            raise RuntimeError("no map extract covers this city")
+    return [url for _, url in chosen]
+
+
+def cut(sources, city, work):
     """A much smaller file holding only the city and its surroundings."""
     if not shutil.which("osmium"):
-        return source
-    target = os.path.join(work, "cut.osm.pbf")
+        return sources[0]
     area = "%f,%f,%f,%f" % (city["lon"] - 0.75, city["lat"] - 0.45, city["lon"] + 0.75, city["lat"] + 0.45)
-    subprocess.run(["osmium", "extract", "--overwrite", "-s", "smart", "-b", area, source, "-o", target],
-                   check=True)
+    parts = []
+    for number, source in enumerate(sources):
+        parts.append(os.path.join(work, "part%d.osm.pbf" % number))
+        subprocess.run(["osmium", "extract", "--overwrite", "-s", "smart", "-b", area, source, "-o", parts[-1]],
+                       check=True)
+    target = os.path.join(work, "cut.osm.pbf")
+    if len(parts) == 1:
+        os.replace(parts[0], target)
+    else:
+        subprocess.run(["osmium", "merge", "--overwrite", *parts, "-o", target], check=True)
     return target
 
 
@@ -179,10 +202,19 @@ def short_name(ref, mode):
     return "%s %s" % ({"tram": "Tram", "train": "Train"}.get(mode, "Line"), ref)
 
 
+SERVICE = r"\s*\([^()]*\b(?:nights?|weekends?|evenings?|rush|peak|weekdays?|days)\b[^()]*\)"
+
+
+def line_ref(tags):
+    return str(tags.get("ref", "")).strip().strip("<>")
+
+
 def line_label(tags, mode):
     """A short name for a line, readable in English wherever the map allows."""
-    ref = str(tags.get("ref", "")).strip()
+    ref = line_ref(tags)
     name = tags.get("name:en") or tags.get("name", "")
+    name = re.sub(r"<(\w+)>", r"\1", re.sub(SERVICE, "", name, flags=re.I))  # "<F> Train"
+    name = re.sub(r"^NYCS - ", "", name)
     name = re.sub(r"\([^()]*%s[^()]*\)" % ARROW, "", name)  # "Line 2 (A -> B)"
     name = re.split("[:\uff1a]", name)[0].strip()
     if name and not latin(name):  # "\u8f15\u9435610\u7dab Light Rail 610": keep the Latin words
@@ -206,7 +238,7 @@ def tidy_lines(found):
     for tags, stops, pieces in found:
         mode = MODES[tags.get("route", "subway")]
         label = line_label(tags, mode)
-        ref = str(tags.get("ref", "")).strip()
+        ref = line_ref(tags)
         names = {s[0] for s in stops}
         ridden = everywhere.setdefault(mode, set())
         same = []
@@ -652,7 +684,7 @@ def pick_landmarks(marks, lines, built_in):
 
 def build_city(city, source, work):
     name = city["name"]
-    small = cut(source, city, work)
+    small = cut([source] if isinstance(source, str) else source, city, work)
     print("   reading lines", flush=True)
     routes = read_routes(small)
     route_ways = {ref for _, members in routes for kind, ref, _ in members if kind == "w"}
@@ -798,13 +830,20 @@ def main(argv=None):
         try:
             source = args.source
             if not source:
-                url = extract_for(city, geofabrik)
-                source = os.path.join(work, re.sub(r"[^a-z0-9.]+", "_", url.split("//")[1]))
-                if not os.path.exists(source):
-                    for old in os.listdir(work):  # keep the disk from filling
-                        if old.endswith(".pbf"):
-                            os.remove(os.path.join(work, old))
-                    download(url, source)
+                urls = extracts_for(city, geofabrik)
+                source = [os.path.join(work, re.sub(r"[^a-z0-9.]+", "_", u.split("//")[1])) for u in urls]
+                for old in os.listdir(work):  # keep the disk from filling
+                    if old.endswith(".pbf") and os.path.join(work, old) not in source:
+                        os.remove(os.path.join(work, old))
+                for number, (url, path) in enumerate(zip(urls, source)):
+                    if not os.path.exists(path):
+                        try:
+                            download(url, path)
+                        except OSError as error:
+                            if number == 0:
+                                raise
+                            print("::warning::%s is missing a neighbour: %s" % (name, error))
+                source = [p for p in source if os.path.exists(p)]
             core, far, near = build_city(city, source, work)
             path = os.path.join(args.out, file_name(city))
             hills = None
